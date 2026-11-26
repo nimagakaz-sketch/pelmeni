@@ -16,9 +16,11 @@ class CoreServicesTestCase(unittest.TestCase):
     def test_ingredient_normalization_and_kbju(self) -> None:
         ing1 = normalize_ingredient("Куриное филе", "300 г")
         ing2 = normalize_ingredient("Яйцо куриное", "2 шт")
+        fish = normalize_ingredient("Скумбрия свежемороженая", "750 г")
         self.assertEqual(ing1.canonical_name, "куриное филе")
         self.assertEqual(ing1.weight_grams, 300.0)
         self.assertEqual(ing2.weight_grams, 110.0)
+        self.assertEqual(fish.canonical_name, "лосось")
 
         summary = calculate_nutrition([ing1, ing2], servings=2)
         self.assertGreater(summary.calories_per_100g, 100)

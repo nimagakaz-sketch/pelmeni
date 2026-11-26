@@ -47,7 +47,7 @@ def _split_ingredient_line(line: str) -> ParsedIngredient:
 
 
 def parse_jsonld_recipe(
-    html: str,
+    html: str | bytes,
     url: str,
     source_site: str,
 ) -> ScrapedRecipe | None:

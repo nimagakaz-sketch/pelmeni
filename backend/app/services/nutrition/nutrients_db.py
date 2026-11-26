@@ -95,7 +95,7 @@ NUTRIENT_CATALOG: list[NutrientProfile] = [
         "рыба",
         208, 20.4, 13.4, 0.0,
         avg_piece_weight_g=180,
-        aliases=("семга", "форель", "красная рыба", "стейк лосося", "филе семги", "горбуша"),
+        aliases=("семга", "форель", "красная рыба", "стейк лосося", "филе семги", "горбуша", "скумбрия"),
     ),
     NutrientProfile(
         "треска",
@@ -168,7 +168,7 @@ NUTRIENT_CATALOG: list[NutrientProfile] = [
         "масло сливочное",
         "масла и жиры",
         748, 0.5, 82.5, 0.8,
-        aliases=("сливочное масло"),
+        aliases=("сливочное масло",),
     ),
     NutrientProfile(
         "масло растительное",
@@ -388,12 +388,14 @@ def find_nutrient_profile(raw_name: str) -> NutrientProfile | None:
         if cleaned in profile.aliases:
             return profile
 
-    # Substring match (prefer longest matching token)
+    # Substring match (prefer longest matching token, require >= 3 chars)
     best_match: tuple[int, NutrientProfile] | None = None
     for profile in NUTRIENT_CATALOG:
         candidates = (profile.canonical_name, *profile.aliases)
         for token in candidates:
-            if token in cleaned or cleaned in token:
+            if len(token) < 3:
+                continue
+            if token in cleaned or (len(cleaned) >= 4 and cleaned in token):
                 score = len(token)
                 if best_match is None or score > best_match[0]:
                     best_match = (score, profile)

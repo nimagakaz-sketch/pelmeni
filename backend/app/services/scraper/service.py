@@ -88,6 +88,8 @@ class RecipeScraperService:
 
         async with httpx.AsyncClient() as img_client:
             for item in scraped_pool:
+                if not self._is_airfryer_recipe(item):
+                    continue
                 if await self._is_duplicate_recent(db, item.source_url, item.title):
                     continue
                 recipe = await self._persist_scraped_recipe(db, img_client, item)
@@ -134,6 +136,18 @@ class RecipeScraperService:
                     seen_urls.add(item.source_url)
                     merged.append(item)
         return merged
+
+    def _is_airfryer_recipe(self, item: ScrapedRecipe) -> bool:
+        """Verify that a scraped dish is genuinely meant for an Air Fryer."""
+        corpus = " ".join(
+            [
+                item.title,
+                item.description or "",
+                item.source_url,
+                *(s.text for s in item.steps),
+            ]
+        ).lower()
+        return "аэрогрил" in corpus or "aerogril" in corpus or "airfryer" in corpus
 
     async def _is_duplicate_recent(
         self,

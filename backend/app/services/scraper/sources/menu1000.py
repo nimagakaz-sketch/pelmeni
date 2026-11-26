@@ -26,8 +26,7 @@ class Menu1000Adapter(BaseRecipeSourceAdapter):
     source_site = "1000.menu"
     BASE_URL = "https://1000.menu"
     LIST_URLS = (
-        "https://1000.menu/cooking/v-aerogrile",
-        "https://1000.menu/search?q=%D0%B0%D1%8D%D1%80%D0%BE%D0%B3%D1%80%D0%B8%D0%BB%D1%8C",
+        "https://1000.menu/cooking?q=%D0%B0%D1%8D%D1%80%D0%BE%D0%B3%D1%80%D0%B8%D0%BB%D1%8C",
     )
 
     async def fetch_recipes(
@@ -40,10 +39,10 @@ class Menu1000Adapter(BaseRecipeSourceAdapter):
             try:
                 resp = await client.get(list_url, headers=DEFAULT_HEADERS, timeout=12.0, follow_redirects=True)
                 resp.raise_for_status()
-                soup = BeautifulSoup(resp.text, "lxml")
+                soup = BeautifulSoup(resp.content, "lxml")
                 for a in soup.select("a[href*='/cooking/']"):
                     href = a.get("href") or ""
-                    if re.search(r"/cooking/\d+-", href):
+                    if re.search(r"/cooking/\d+-", href) and "aerogril" in href.lower():
                         full = self._make_absolute(self.BASE_URL, href.split("#")[0])
                         if full not in links:
                             links.append(full)
@@ -71,12 +70,11 @@ class Menu1000Adapter(BaseRecipeSourceAdapter):
             logger.debug("1000.menu page error (%s): %s", url, exc)
             return None
 
-        html = resp.text
-        recipe = parse_jsonld_recipe(html, url, self.source_site)
+        recipe = parse_jsonld_recipe(resp.content, url, self.source_site)
         if recipe and recipe.ingredients and recipe.steps:
             return recipe
 
-        soup = BeautifulSoup(html, "lxml")
+        soup = BeautifulSoup(resp.content, "lxml")
         h1 = soup.select_one("h1")
         if not h1:
             return None

@@ -21,11 +21,14 @@ logger = logging.getLogger(__name__)
 
 
 class PovarenokAdapter(BaseRecipeSourceAdapter):
-    """Scraper adapter for povarenok.ru Air Fryer recipes."""
+    """Scraper adapter for povarenok.ru Air Fryer category."""
 
     source_site = "povarenok.ru"
     BASE_URL = "https://www.povarenok.ru"
-    SEARCH_URL = "https://www.povarenok.ru/recipes/search/?name=%D0%B0%D1%8D%D1%80%D0%BE%D0%B3%D1%80%D0%B8%D0%BB%D1%8C"
+    CATEGORY_URLS = (
+        "https://www.povarenok.ru/recipes/category/227/",
+        "https://www.povarenok.ru/recipes/category/227/~2/",
+    )
 
     async def fetch_recipes(
         self,
@@ -33,21 +36,23 @@ class PovarenokAdapter(BaseRecipeSourceAdapter):
         limit: int = 8,
     ) -> list[ScrapedRecipe]:
         links: list[str] = []
-        try:
-            resp = await client.get(self.SEARCH_URL, headers=DEFAULT_HEADERS, timeout=12.0, follow_redirects=True)
-            resp.raise_for_status()
-            soup = BeautifulSoup(resp.text, "lxml")
-            for a in soup.select("a[href*='/recipes/show/']"):
-                href = a.get("href") or ""
-                if re.search(r"/recipes/show/\d+", href):
-                    full = self._make_absolute(self.BASE_URL, href.split("#")[0])
-                    if full not in links:
-                        links.append(full)
-                if len(links) >= limit * 2:
-                    break
-        except Exception as exc:
-            logger.warning("povarenok.ru list fetch error: %s", exc)
-            return []
+        for cat_url in self.CATEGORY_URLS:
+            try:
+                resp = await client.get(cat_url, headers=DEFAULT_HEADERS, timeout=12.0, follow_redirects=True)
+                resp.raise_for_status()
+                soup = BeautifulSoup(resp.content, "lxml")
+                for a in soup.select("a[href*='/recipes/show/']"):
+                    href = a.get("href") or ""
+                    if re.search(r"/recipes/show/\d+", href):
+                        full = self._make_absolute(self.BASE_URL, href.split("#")[0])
+                        if full not in links:
+                            links.append(full)
+                    if len(links) >= limit * 2:
+                        break
+            except Exception as exc:
+                logger.warning("povarenok.ru list fetch error (%s): %s", cat_url, exc)
+            if len(links) >= limit * 2:
+                break
 
         results: list[ScrapedRecipe] = []
         for url in links[: limit * 2]:
@@ -66,12 +71,10 @@ class PovarenokAdapter(BaseRecipeSourceAdapter):
             logger.debug("povarenok.ru page error (%s): %s", url, exc)
             return None
 
-        html = resp.text
-        recipe = parse_jsonld_recipe(html, url, self.source_site)
+        soup = BeautifulSoup(resp.content, "lxml")
+        recipe = parse_jsonld_recipe(resp.content, url, self.source_site)
         if recipe and recipe.ingredients and recipe.steps:
             return recipe
-
-        soup = BeautifulSoup(html, "lxml")
         h1 = soup.select_one("h1")
         if not h1:
             return None

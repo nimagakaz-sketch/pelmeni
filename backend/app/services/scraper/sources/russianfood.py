@@ -36,10 +36,10 @@ class RussianFoodAdapter(BaseRecipeSourceAdapter):
         try:
             resp = await client.get(self.LIST_URL, headers=DEFAULT_HEADERS, timeout=12.0, follow_redirects=True)
             resp.raise_for_status()
-            soup = BeautifulSoup(resp.text, "lxml")
+            soup = BeautifulSoup(resp.content, "lxml")
             for a in soup.select("a[href*='/recipes/recipe.php?rid=']"):
                 href = a.get("href") or ""
-                if re.search(r"rid=\d+", href):
+                if re.search(r"rid=\d+", href) and "аэрогрил" in a.get_text().lower():
                     full = self._make_absolute(self.BASE_URL, href.split("#")[0])
                     if full not in links:
                         links.append(full)
@@ -66,12 +66,11 @@ class RussianFoodAdapter(BaseRecipeSourceAdapter):
             logger.debug("russianfood.com page error (%s): %s", url, exc)
             return None
 
-        html = resp.text
-        recipe = parse_jsonld_recipe(html, url, self.source_site)
+        recipe = parse_jsonld_recipe(resp.content, url, self.source_site)
         if recipe and recipe.ingredients and recipe.steps:
             return recipe
 
-        soup = BeautifulSoup(html, "lxml")
+        soup = BeautifulSoup(resp.content, "lxml")
         h1 = soup.select_one("h1.title, h1")
         if not h1:
             return None
