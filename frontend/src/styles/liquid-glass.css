@@ -1,0 +1,232 @@
+/* Liquid Glass Tab Bar — адаптировано из liquid-glass-kit (© Volodymyr @vovnx) */
+:root {
+  --u: min(0.46px, calc((100vw - 24px) / 1058));
+  --blue: var(--tg-accent, #3a8bf7);
+  --top: calc(
+    max(env(safe-area-inset-top, 0px), var(--tg-safe-area-inset-top, 0px)) +
+      var(--tg-content-safe-area-inset-top, 0px)
+  );
+  --bot: max(env(safe-area-inset-bottom, 0px), var(--tg-safe-area-inset-bottom, 0px));
+}
+
+.lg-dock {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: calc(var(--bot) + 12px);
+  display: flex;
+  justify-content: center;
+  gap: calc(24 * var(--u));
+  z-index: 40;
+  pointer-events: none;
+}
+
+.lg-bar {
+  position: relative;
+  width: calc(843 * var(--u));
+  height: calc(190 * var(--u));
+  touch-action: none;
+  cursor: grab;
+  pointer-events: auto;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.lg-bar.down {
+  cursor: grabbing;
+}
+
+.lg-base {
+  position: absolute;
+  inset: 0;
+}
+
+.lg-matte {
+  border-radius: 999px;
+  background: rgba(60, 60, 60, 0.68);
+  -webkit-backdrop-filter: blur(12px) saturate(1.8);
+  backdrop-filter: blur(12px) saturate(1.8);
+  border: 0;
+  box-shadow: inset 0 0 8px rgba(255, 255, 255, 0.06), 0 10px 28px rgba(0, 0, 0, 0.36);
+}
+
+[data-theme='light'] .lg-matte {
+  background: rgba(242, 242, 247, 0.78);
+  box-shadow: inset 0 0 8px rgba(255, 255, 255, 0.75), 0 10px 28px rgba(0, 0, 0, 0.14);
+}
+
+.lg-matte::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  pointer-events: none;
+  filter: blur(0.4px);
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.03) 0,
+    rgba(255, 255, 255, 0.14) 16%,
+    rgba(255, 255, 255, 0.24) 36%,
+    rgba(255, 255, 255, 0.28) 50%,
+    rgba(255, 255, 255, 0.24) 64%,
+    rgba(255, 255, 255, 0.14) 84%,
+    rgba(255, 255, 255, 0.03) 100%
+  );
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+
+.lg-fil {
+  position: absolute;
+  left: calc(-60 * var(--u));
+  top: calc(-40 * var(--u));
+  width: calc(963 * var(--u));
+  height: calc(270 * var(--u));
+  pointer-events: none;
+  background: rgba(60, 60, 60, 0.68);
+  -webkit-backdrop-filter: blur(12px) saturate(1.8);
+  backdrop-filter: blur(12px) saturate(1.8);
+  clip-path: path('M0 0 Z');
+}
+
+[data-theme='light'] .lg-fil {
+  background: rgba(242, 242, 247, 0.78);
+}
+
+.lg-glass {
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  box-shadow: inset 0 0 16px -4px rgba(255, 255, 255, 0.45), 0 10px 26px rgba(0, 0, 0, 0.4);
+}
+
+.lg-solid {
+  background: rgba(255, 255, 255, 0.16);
+  border-radius: 999px;
+  opacity: clamp(0, calc(1 - var(--p) * 4), 1);
+  will-change: transform, opacity;
+  backface-visibility: hidden;
+}
+
+[data-theme='light'] .lg-solid {
+  background: rgba(0, 0, 0, 0.08);
+}
+
+.lg-thumb {
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 calc(6px + var(--p) * 10px) calc(18px + var(--p) * 20px)
+    rgba(0, 0, 0, calc(0.3 + var(--p) * 0.25));
+  opacity: clamp(0, calc(var(--p) * 4), 1);
+  overflow: hidden;
+  will-change: transform, opacity;
+  backface-visibility: hidden;
+}
+
+.lg-thumb,
+.lg-solid {
+  position: absolute;
+  top: calc(12 * var(--u));
+  left: calc(22.5 * var(--u) + var(--x) * 273 * var(--u));
+  width: calc(252 * var(--u));
+  height: calc(165 * var(--u));
+  translate: calc(var(--tx) * var(--u)) 0;
+  scale: var(--sx) var(--sy);
+  pointer-events: none;
+}
+
+.lg-lens {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  overflow: hidden;
+  background: #2b2b2b;
+  box-shadow: inset 0 0 calc(22 * var(--u)) calc(3 * var(--u)) rgba(0, 0, 0, 0.6);
+}
+
+[data-theme='light'] .lg-lens {
+  background: #ffffff;
+  box-shadow: inset 0 0 calc(18 * var(--u)) calc(2 * var(--u)) rgba(0, 0, 0, 0.08);
+}
+
+.lg-tabs {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: repeat(3, calc(273 * var(--u)));
+  padding: 0 calc(12 * var(--u));
+  pointer-events: none;
+}
+
+.lg-lens .lg-tabs {
+  inset: auto;
+  left: calc(-22.5 * var(--u) - var(--x) * 273 * var(--u) - var(--tx) * var(--u) - 1px);
+  top: calc(-12 * var(--u) - 1px);
+  width: calc(843 * var(--u));
+  height: calc(190 * var(--u));
+}
+
+.lg-tab {
+  all: unset;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: calc(10 * var(--u));
+  font-size: calc(28 * var(--u));
+  font-weight: 600;
+  line-height: 1.2;
+  color: #ffffff;
+  transition: color 0.25s;
+  pointer-events: auto;
+}
+
+[data-theme='light'] .lg-tab {
+  color: #1c1c1e;
+}
+
+.lg-bar > .lg-tabs > .lg-tab.on > * {
+  opacity: clamp(0, calc(1 - var(--p) * 4), 1);
+}
+
+.lg-tab.on {
+  color: var(--blue);
+}
+
+.lg-ico {
+  position: relative;
+  height: calc(66 * var(--u));
+  display: grid;
+  place-items: center;
+}
+
+.lg-ico svg {
+  height: 100%;
+  width: auto;
+  display: block;
+}
+
+.lg-badge {
+  position: absolute;
+  top: calc(-6 * var(--u));
+  right: calc(-16 * var(--u));
+  min-width: calc(32 * var(--u));
+  height: calc(32 * var(--u));
+  padding: 0 calc(8 * var(--u));
+  border-radius: 999px;
+  background: #ff453a;
+  color: #fff;
+  font-size: calc(20 * var(--u));
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lg-thumb,
+  .lg-fil {
+    display: none;
+  }
+}
